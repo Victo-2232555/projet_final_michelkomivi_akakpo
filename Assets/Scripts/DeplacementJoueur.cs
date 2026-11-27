@@ -11,6 +11,15 @@ public class DeplacementJoueur : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("Vitesse de rotation du joueur")] 
     private float vitesseRotation = 120f;
 
+    [SerializeField]
+    private float forceSaut = 6f;
+
+    private bool sautDemande;
+    private Collider colliderJoueur;
+
+    // Couches physiques autorisées pour la détection du sol.
+    [SerializeField]
+    private LayerMask couchesSol;
 
     // Variables privées pour la gestion du déplacement
     /// <summary>
@@ -27,6 +36,7 @@ public class DeplacementJoueur : MonoBehaviour
     private void Awake()
     {
         rigidbody = GetComponent<Rigidbody>();
+        colliderJoueur = GetComponent<Collider>();
     }
 
     // Reliee a Player/Deplacer dans les Unity Events du Player Input.
@@ -71,6 +81,7 @@ public class DeplacementJoueur : MonoBehaviour
     {
         deplacement = Vector2.zero;
         rotation = 0f;
+        sautDemande = false;
     }
 
 
@@ -103,5 +114,61 @@ public class DeplacementJoueur : MonoBehaviour
         );
 
         rigidbody.MoveRotation(rigidbody.rotation * changementRotation);
+
+        if (sautDemande)
+        {
+            if (EstAuSol())
+            {
+                rigidbody.AddForce(
+                    Vector3.up * forceSaut,
+                    ForceMode.Impulse
+                );
+            }
+
+            sautDemande = false;
+        }
+    }
+
+    public void Sauter(InputAction.CallbackContext contexte)
+    {
+        if (contexte.performed && isActiveAndEnabled)
+        {
+            sautDemande = true;
+        }
+    }
+
+    /// <summary>
+    /// Vérifie si une surface autorisée est présente sous les pieds du joueur.
+    /// </summary>
+    private bool EstAuSol()
+    {
+        // Récupère la boîte qui englobe le collider du joueur en coordonnées du monde
+        Bounds limites = colliderJoueur.bounds;
+
+        // BoxCast demande les DEMI-dimensions de sa boîte.
+        // "extents" contient déjà la moitié des dimensions du collider.
+        Vector3 demiDimensions = new Vector3(
+            limites.extents.x * 0.7f, // Demi-largeur réduite pour rester sous le joueur.
+            0.05f,                   // Demi-hauteur : la boîte mesure donc 10 cm de haut.
+            limites.extents.z * 0.7f  // Demi-profondeur réduite.
+        );
+
+        // Place le centre de la boîte au-dessus des pieds.
+        Vector3 origine = new Vector3(
+            limites.center.x,    // Centre horizontal du joueur sur X.
+            limites.min.y + 0.1f, // Centre situé 10 cm au-dessus des pieds.
+            limites.center.z     // Centre horizontal du joueur sur Z.
+        );
+
+        // Déplace virtuellement cette boîte vers le bas.
+        return Physics.BoxCast(
+            origine,                        // Centre de départ de la boîte.
+            demiDimensions,                 // Moitié de sa taille sur chaque axe.
+            Vector3.down,                   // Direction du balayage : vers le bas.
+            Quaternion.identity,            // Boîte alignée avec les axes du monde.
+            0.15f,                          // Distance parcourue : 15 cm.
+            couchesSol,                     // Couches autorisées à être détectées.
+            QueryTriggerInteraction.Ignore  // Ignore les triggers, comme les pièces.
+        );
     }
 }
