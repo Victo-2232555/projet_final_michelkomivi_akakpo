@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 
 public class GestionVies : MonoBehaviour
 {
@@ -6,6 +7,14 @@ public class GestionVies : MonoBehaviour
     private int nombreVies = 3;
 
     private CompteurPieces compteur;
+
+    [SerializeField]
+    private UnityEvent<int> viesModifiees = new UnityEvent<int>();
+
+    private void Start()
+    {
+        viesModifiees.Invoke(nombreVies);
+    }
 
     private void Awake()
     {
@@ -18,6 +27,7 @@ public class GestionVies : MonoBehaviour
         if (nombreVies <= 0) return;
 
         nombreVies--;
+        viesModifiees.Invoke(nombreVies);
         Debug.Log("Vies restantes : " + nombreVies);
 
         if (nombreVies > 0)

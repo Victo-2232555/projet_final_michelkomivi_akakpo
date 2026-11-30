@@ -12,7 +12,8 @@ public class CibleCamera : MonoBehaviour
     [Header("Parametres de deplacement")]
     [SerializeField, Tooltip("Vitesse de déplacement en m/s")]
     private float vitesseDeplacement = 4f;
-    [SerializeField] private float vitesseZoom = 0.02f;
+    [SerializeField, Tooltip("Pas du zoom à la molette")]
+    private float vitesseZoom = 2f;
     [SerializeField] private Vector2 limitesZoom = new Vector2(5f, 75f);
 
     [Header("References aux objets de jeu")]
@@ -28,7 +29,6 @@ public class CibleCamera : MonoBehaviour
     /// Le deplacement actuel de la caméra
     /// </summary>
     private Vector2 deplacement;
-    private float zoom;
 
     private void Start()
     {
@@ -38,14 +38,12 @@ public class CibleCamera : MonoBehaviour
         actionDeplacement.canceled += TerminerDeplacement;
 
         InputAction actionZoom = controles.actions.FindAction("Player/ZoomerCamera", true);
-        actionZoom.performed += CommencerZoom;
-        actionZoom.canceled += TerminerZoom;
+        actionZoom.performed += ZoomerCamera;
     }
 
     private void Update()
     {
         DeplacerCamera();
-        ZoomerCamera();
     }
 
     private void OnDestroy()
@@ -61,10 +59,7 @@ public class CibleCamera : MonoBehaviour
 
         InputAction actionZoom = controles.actions.FindAction("Player/ZoomerCamera");
         if (actionZoom != null)
-        {
-            actionZoom.performed -= CommencerZoom;
-            actionZoom.canceled -= TerminerZoom;
-        }
+            actionZoom.performed -= ZoomerCamera;
     }
 
     #region Déplacement
@@ -103,38 +98,16 @@ public class CibleCamera : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Commencer le zoom de la caméra
-    /// </summary>
-    /// <param name="contexte">Information du callback de l'action</param>
-    private void CommencerZoom(InputAction.CallbackContext contexte)
+    private void ZoomerCamera(InputAction.CallbackContext contexte)
     {
-        zoom = vitesseZoom * contexte.ReadValue<float>();
-    }
-
-
-    /// <summary>
-    /// Termine le zoom de la caméra
-    /// </summary>
-    /// <param name="contexte">Information du callback de l'action</param>
-    private void TerminerZoom(InputAction.CallbackContext contexte)
-    {
-        zoom = 0f;
-    }
-
-
-    /// <summary>
-    /// Ajuste la distance de zoom de la caméra Cinemachine en fonction de la position du joueur
-    /// tout en respectant les limites minimales et maximales définies.
-    /// </summary>
-    private void ZoomerCamera()
-    {
+        // La molette donne un axe négatif pour rapprocher la caméra et positif pour l'éloigner.
+        float molette = Mathf.Clamp(contexte.ReadValue<float>(), -1f, 1f);
         CinemachinePositionComposer positionComposer = cameraGeree.GetComponent<CinemachinePositionComposer>();
         Vector3 offsetCamera = positionComposer.TargetOffset;
-        float distanceCamera = offsetCamera.magnitude + zoom;
+        float distanceCamera = Mathf.Clamp(offsetCamera.magnitude + molette * vitesseZoom, limitesZoom.x, limitesZoom.y);
 
-        if (distanceCamera >= limitesZoom.x && distanceCamera <= limitesZoom.y)
-            positionComposer.TargetOffset = offsetCamera.normalized * distanceCamera;
+        // On change la longueur du décalage en gardant sa direction.
+        positionComposer.TargetOffset = offsetCamera.normalized * distanceCamera;
     }
 }
     #endregion

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class CompteurPieces : MonoBehaviour
 {
@@ -12,6 +13,9 @@ public class CompteurPieces : MonoBehaviour
     [SerializeField]
     private float delaiEntrePertes = 1f;
 
+    [SerializeField]
+    private AudioSource sonRamassage;
+
     // Mémorise les pièces possédées, dans leur ordre de ramassage.
     private List<GameObject> piecesRamassees = new List<GameObject>();
 
@@ -20,6 +24,15 @@ public class CompteurPieces : MonoBehaviour
     private Quaternion rotationDepart;
     private Vector3 positionCameraDepart;
     private float prochainePerteAutorisee;
+
+
+    [SerializeField]
+    private UnityEvent<int> piecesModifiees = new UnityEvent<int>();
+
+    private void Start()
+    {
+        piecesModifiees.Invoke(nombrePieces);
+    }
 
     private void Awake()
     {
@@ -40,9 +53,15 @@ public class CompteurPieces : MonoBehaviour
 
         piecesRamassees.Add(piece);
         nombrePieces = piecesRamassees.Count;
+        piecesModifiees.Invoke(nombrePieces);
 
         // Cache la pièce tout en permettant sa réapparition.
         piece.SetActive(false);
+
+        if (sonRamassage != null)
+        {
+            sonRamassage.Play();
+        }
 
         Debug.Log("Pièces ramassées : " + nombrePieces + " / 6");
     }
@@ -67,6 +86,7 @@ public class CompteurPieces : MonoBehaviour
         }
 
         nombrePieces = piecesRamassees.Count;
+        piecesModifiees.Invoke(nombrePieces);
         Debug.Log("Pièces restantes : " + nombrePieces + " / 6");
 
         if (nombrePieces == 0)
