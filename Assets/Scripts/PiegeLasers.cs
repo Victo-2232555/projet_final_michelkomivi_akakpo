@@ -7,10 +7,10 @@ public class PiegeLasers : MonoBehaviour
     [SerializeField]
     private GameObject visuelLasers;
 
-    [SerializeField]
+    [SerializeField, HideInInspector]
     private float dureeRepos = 5f;
 
-    [SerializeField]
+    [SerializeField, HideInInspector]
     private float dureeActive = 2f;
 
     // Zone qui détectera le joueur lorsque les lasers sont actifs.
@@ -28,6 +28,17 @@ public class PiegeLasers : MonoBehaviour
     {
         zoneLaser = GetComponent<BoxCollider>();
 
+        DureesPiege profil = Resources.Load<DureesPiege>("Pieges/Laser");
+        if (profil == null)
+        {
+            Debug.LogWarning("Profil Pieges/Laser introuvable. Utilisation des durées de la scène.", this);
+        }
+        else
+        {
+            dureeRepos = profil.DelaiAvantEffet;
+            dureeActive = profil.DureeEffet;
+        }
+
         // Lance la coroutine qui répète le cycle du piège.
         StartCoroutine(CycleLasers());
     }
@@ -40,14 +51,14 @@ public class PiegeLasers : MonoBehaviour
             visuelLasers.SetActive(false);
             zoneLaser.enabled = false;
 
-            // Attend 5 secondes avant de poursuivre la coroutine.
+            // Attend la fin du repos défini par le profil.
             yield return new WaitForSeconds(dureeRepos);
 
             // Rend les lasers visibles et active leur détection.
             visuelLasers.SetActive(true);
             zoneLaser.enabled = true;
 
-            // Garde les lasers actifs pendant 2 secondes.
+            // Garde les lasers actifs pendant la durée définie par le profil.
             yield return new WaitForSeconds(dureeActive);
         }
     }

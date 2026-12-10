@@ -16,6 +16,9 @@ public class CompteurPieces : MonoBehaviour
     [SerializeField]
     private AudioSource sonRamassage;
 
+    private AudioClip clipRamassageParDefaut;
+    private float tonaliteRamassageParDefaut;
+
     // Mémorise les pièces possédées, dans leur ordre de ramassage.
     private List<GameObject> piecesRamassees = new List<GameObject>();
 
@@ -44,9 +47,15 @@ public class CompteurPieces : MonoBehaviour
         positionCameraDepart = cibleCamera.position;
 
         nombrePieces = 0;
+
+        if (sonRamassage != null)
+        {
+            clipRamassageParDefaut = sonRamassage.clip;
+            tonaliteRamassageParDefaut = sonRamassage.pitch;
+        }
     }
 
-    public void AjouterPiece(GameObject piece)
+    public void AjouterPiece(GameObject piece, SonRamassage profilSon = null)
     {
         // Empêche de compter deux fois la même pièce.
         if (piecesRamassees.Contains(piece)) return;
@@ -60,6 +69,11 @@ public class CompteurPieces : MonoBehaviour
 
         if (sonRamassage != null)
         {
+            // Le profil de la pièce fournit le clip et la tonalité du ramassage.
+            sonRamassage.clip = profilSon != null && profilSon.Clip != null
+                ? profilSon.Clip
+                : clipRamassageParDefaut;
+            sonRamassage.pitch = profilSon != null ? profilSon.Tonalite : tonaliteRamassageParDefaut;
             sonRamassage.Play();
         }
 

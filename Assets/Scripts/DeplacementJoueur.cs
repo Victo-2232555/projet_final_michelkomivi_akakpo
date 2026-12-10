@@ -154,21 +154,22 @@ public class DeplacementJoueur : MonoBehaviour
         );
 
         // Place le centre de la boîte au-dessus des pieds.
-        Vector3 origine = new Vector3(
-            limites.center.x,    // Centre horizontal du joueur sur X.
-            limites.min.y + 0.1f, // Centre situé 10 cm au-dessus des pieds.
-            limites.center.z     // Centre horizontal du joueur sur Z.
+        Vector3 centreBoite = new Vector3(
+            limites.center.x,
+            limites.min.y + 0.1f,
+            limites.center.z
         );
 
-        // Déplace virtuellement cette boîte vers le bas.
+        // La boîte reste droite pendant le balayage vers le bas.
+        // https://cours-alexandre-ouellet.github.io/jeux-3d/programmer/raycast/#le-box-cast-le-capsule-cast-et-le-sphere-cast
         return Physics.BoxCast(
-            origine,                        // Centre de départ de la boîte.
-            demiDimensions,                 // Moitié de sa taille sur chaque axe.
-            Vector3.down,                   // Direction du balayage : vers le bas.
-            Quaternion.identity,            // Boîte alignée avec les axes du monde.
-            0.15f,                          // Distance parcourue : 15 cm.
-            couchesSol,                     // Couches autorisées à être détectées.
-            QueryTriggerInteraction.Ignore  // Ignore les triggers, comme les pièces.
+            center: centreBoite,
+            halfExtents: demiDimensions,
+            direction: Vector3.down,
+            orientation: Quaternion.identity,
+            maxDistance: 0.15f,
+            layerMask: couchesSol.value,
+            queryTriggerInteraction: QueryTriggerInteraction.Ignore
         );
     }
 }

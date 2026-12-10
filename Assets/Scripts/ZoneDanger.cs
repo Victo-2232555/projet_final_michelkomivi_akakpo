@@ -6,10 +6,10 @@ public class ZoneDanger : MonoBehaviour
     [SerializeField]
     private GameObject plateformeFragile;
 
-    [SerializeField]
+    [SerializeField, HideInInspector]
     private float dureeAvantChute = 3f;
 
-    [SerializeField]
+    [SerializeField, HideInInspector]
     private float dureeDisparition = 5f;
 
     private MeshRenderer visuelZone;
@@ -24,6 +24,17 @@ public class ZoneDanger : MonoBehaviour
     {
         visuelZone = GetComponent<MeshRenderer>();
         detectionZone = GetComponent<BoxCollider>();
+
+        DureesPiege profil = Resources.Load<DureesPiege>("Pieges/ZoneDanger");
+        if (profil == null)
+        {
+            Debug.LogWarning("Profil Pieges/ZoneDanger introuvable. Utilisation des durées de la scène.", this);
+        }
+        else
+        {
+            dureeAvantChute = profil.DelaiAvantEffet;
+            dureeDisparition = profil.DureeEffet;
+        }
     }
 
     private void OnTriggerEnter(Collider autre)
@@ -51,7 +62,7 @@ public class ZoneDanger : MonoBehaviour
 
     private IEnumerator EffondrerPlateforme()
     {
-        // Attend trois secondes de présence continue.
+        // Attend le délai de présence continue défini par le profil.
         yield return new WaitForSeconds(dureeAvantChute);
 
         effondree = true;
@@ -61,7 +72,7 @@ public class ZoneDanger : MonoBehaviour
         detectionZone.enabled = false;
         plateformeFragile.SetActive(false);
 
-        // Laisse le trou ouvert pendant cinq secondes.
+        // Laisse le trou ouvert pendant la durée définie par le profil.
         yield return new WaitForSeconds(dureeDisparition);
 
         // Remet la plateforme et prépare une nouvelle tentative.
