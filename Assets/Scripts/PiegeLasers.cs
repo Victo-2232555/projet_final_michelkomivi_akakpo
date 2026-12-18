@@ -66,7 +66,7 @@ public class PiegeLasers : MonoBehaviour
     private void OnTriggerEnter(Collider autre)
     {
         // Réagit seulement au joueur lorsque la zone laser est active.
-        if (zoneLaser.enabled && autre.CompareTag("Player"))
+        if (Time.timeScale > 0f && zoneLaser.enabled && autre.CompareTag("Player"))
         {
             // Récupère le Rigidbody du joueur.
             Rigidbody joueur = autre.GetComponent<Rigidbody>();

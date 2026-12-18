@@ -58,7 +58,7 @@ public class CompteurPieces : MonoBehaviour
     public void AjouterPiece(GameObject piece, SonRamassage profilSon = null)
     {
         // Empêche de compter deux fois la même pièce.
-        if (piecesRamassees.Contains(piece)) return;
+        if (Time.timeScale == 0f || piecesRamassees.Contains(piece)) return;
 
         piecesRamassees.Add(piece);
         nombrePieces = piecesRamassees.Count;
@@ -77,13 +77,13 @@ public class CompteurPieces : MonoBehaviour
             sonRamassage.Play();
         }
 
-        Debug.Log("Pièces ramassées : " + nombrePieces + " / 6");
+        Debug.Log("Pièces ramassées : " + nombrePieces + " / " + GestionPartie.ObjectifPieces);
     }
 
     public void PerdrePiece()
     {
         // Évite plusieurs pertes presque simultanées.
-        if (Time.time < prochainePerteAutorisee) return;
+        if (Time.timeScale == 0f || Time.time < prochainePerteAutorisee) return;
 
         prochainePerteAutorisee = Time.time + delaiEntrePertes;
 
@@ -101,7 +101,7 @@ public class CompteurPieces : MonoBehaviour
 
         nombrePieces = piecesRamassees.Count;
         piecesModifiees.Invoke(nombrePieces);
-        Debug.Log("Pièces restantes : " + nombrePieces + " / 6");
+        Debug.Log("Pièces restantes : " + nombrePieces + " / " + GestionPartie.ObjectifPieces);
 
         if (nombrePieces == 0)
         {

@@ -1,64 +1,64 @@
-using TMPro;
 using UnityEngine;
 
+/// <summary>
+/// Adapte la vitesse des deux blocs au temps restant dans la partie.
+/// </summary>
+/// <remarks>
+/// Structure adaptée du cours d'Alexandre Ouellet sur les machines à états.
+/// https://cours-alexandre-ouellet.github.io/jeux-3d/programmer/machine-etats/
+/// Adaptation réalisée avec ChatGPT (OpenAI), le 18 décembre 2026.
+/// </remarks>
 [RequireComponent(typeof(Animator))]
 public class EtatsBlocs : MonoBehaviour
 {
-    [SerializeField, Min(61f)] private float duree = 120f;
-    [SerializeField] private TMP_Text texteTemps;
+    [SerializeField] private GestionPartie partie;
 
     private const float SeuilNormal = 60f;
     private const float SeuilRapide = 30f;
 
     private Animator animateur;
-    private EtatBloc etatActuel;
-    private float tempsRestant;
+    private EtatBloc etatPrecedent;
+    private EtatBloc prochainEtat;
 
     private void Start()
     {
         animateur = GetComponent<Animator>();
-        tempsRestant = duree;
-        ChangerEtat(new EtatLent());
-        AfficherTemps(Mathf.CeilToInt(tempsRestant));
+        etatPrecedent = null;
+        prochainEtat = new EtatLent();
     }
 
     private void Update()
     {
-        int secondesAvant = Mathf.CeilToInt(tempsRestant);
-        tempsRestant = Mathf.Max(0f, tempsRestant - Time.deltaTime);
-        int secondesRestantes = Mathf.CeilToInt(tempsRestant);
+        if (partie.EstTerminee) return;
 
-        if (secondesRestantes != secondesAvant)
-            AfficherTemps(secondesRestantes);
+        // La première image de la partie compte aussi comme une entrée.
+        if (etatPrecedent != prochainEtat)
+            prochainEtat.OnEntrer(this);
 
-        etatActuel.OnExecuter(this);
-    }
+        // L'état actif choisit celui qui sera exécuté à l'image suivante.
+        etatPrecedent = prochainEtat;
+        prochainEtat = etatPrecedent.OnExecuter(this);
 
-    private void ChangerEtat(EtatBloc nouvelEtat)
-    {
-        // L'ancien état se termine avant l'initialisation du nouvel état.
-        etatActuel?.OnSortir(this);
-        etatActuel = nouvelEtat;
-        etatActuel.OnEntrer(this);
-    }
-
-    private void AfficherTemps(int secondesRestantes)
-    {
-        if (texteTemps == null) return;
-
-        int minutes = secondesRestantes / 60;
-        int secondes = secondesRestantes % 60;
-        texteTemps.text = $"{minutes:00}:{secondes:00}";
+        // On quitte l'état actif seulement si un autre état a été choisi.
+        if (etatPrecedent != prochainEtat)
+            etatPrecedent.OnSortir(this);
     }
 
     private abstract class EtatBloc
     {
-        public abstract void OnEntrer(EtatsBlocs blocs);
-        public abstract void OnExecuter(EtatsBlocs blocs);
+        public virtual void OnEntrer(EtatsBlocs blocs)
+        {
+        }
+
+        public virtual EtatBloc OnExecuter(EtatsBlocs blocs)
+        {
+            // Par défaut, on conserve le même état, notamment en mode rapide.
+            return this;
+        }
 
         public virtual void OnSortir(EtatsBlocs blocs)
         {
-            // Les blocs poursuivent leur oscillation depuis la position actuelle.
+            // L'animation continue entre deux états, sans repartir du début.
         }
     }
 
@@ -70,10 +70,12 @@ public class EtatsBlocs : MonoBehaviour
             Debug.Log("Blocs en mode Lent", blocs);
         }
 
-        public override void OnExecuter(EtatsBlocs blocs)
+        public override EtatBloc OnExecuter(EtatsBlocs blocs)
         {
-            if (blocs.tempsRestant <= SeuilNormal)
-                blocs.ChangerEtat(new EtatNormal());
+            if (blocs.partie.TempsRestant <= SeuilNormal)
+                return new EtatNormal();
+
+            return this;
         }
     }
 
@@ -85,10 +87,12 @@ public class EtatsBlocs : MonoBehaviour
             Debug.Log("Blocs en mode Normal", blocs);
         }
 
-        public override void OnExecuter(EtatsBlocs blocs)
+        public override EtatBloc OnExecuter(EtatsBlocs blocs)
         {
-            if (blocs.tempsRestant <= SeuilRapide)
-                blocs.ChangerEtat(new EtatRapide());
+            if (blocs.partie.TempsRestant <= SeuilRapide)
+                return new EtatRapide();
+
+            return this;
         }
     }
 
@@ -98,11 +102,6 @@ public class EtatsBlocs : MonoBehaviour
         {
             blocs.animateur.speed = 1.5f;
             Debug.Log("Blocs en mode Rapide", blocs);
-        }
-
-        public override void OnExecuter(EtatsBlocs blocs)
-        {
-            // Les blocs gardent cette vitesse jusqu'au prochain lancement.
         }
     }
 }

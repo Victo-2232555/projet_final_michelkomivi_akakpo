@@ -23,8 +23,8 @@ public class GestionVies : MonoBehaviour
 
     public void PerdreVie()
     {
-        // Empêche de descendre sous zéro.
-        if (nombreVies <= 0) return;
+        // Ignore une collision reçue au même instant que la fin de partie.
+        if (Time.timeScale == 0f || nombreVies <= 0) return;
 
         nombreVies--;
         viesModifiees.Invoke(nombreVies);
@@ -34,13 +34,6 @@ public class GestionVies : MonoBehaviour
         {
             // Réutilise le retour au départ sans modifier les pièces.
             compteur.RevenirAuDepart();
-        }
-        else
-        {
-            Debug.Log("Partie terminée.");
-
-            // Désactive le joueur et ses contrôles.
-            gameObject.SetActive(false);
         }
     }
 }
